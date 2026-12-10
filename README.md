@@ -1,6 +1,8 @@
-# Oregon Department of Education (ODE) 10-Year School Enrollment Data Pipeline
+# Oregon School Enrollment Dashboard & 10-Year ODE Data Pipeline
 
-Reproducible R / `tidyverse` pipeline that downloads, standardizes, validates, and exports 10 school years (**2016–17 through 2025–26**) of official Oregon Department of Education **Fall Membership** K–12 enrollment data at the school level for dashboard visualizations.
+**Live Interactive Dashboard:** [https://ip5cpi-brian-lee.shinyapps.io/oregon-school-enrollment/](https://ip5cpi-brian-lee.shinyapps.io/oregon-school-enrollment/)
+
+Reproducible R / `tidyverse` pipeline and `bslib` Shiny dashboard that downloads, standardizes, validates, and visualizes 10 school years (**2016–17 through 2025–26**) of official Oregon Department of Education (ODE) **Fall Membership** K–12 enrollment data at the school and district levels.
 
 ## Project Structure
 
@@ -39,7 +41,7 @@ Rscript -e "shiny::runApp('app.R', port = 4789, launch.browser = TRUE)"
 ```
 (Or open `app.R` in RStudio / Antigravity IDE and click **Run App**.)
 
-## ODE Multi-Year Schema Quirks Handled in `R/02_clean_ode_enrollment.R`
+## ODE Multi-Year Schema Quirks Handled in `scripts/02_clean_ode_enrollment.R`
 
 1. **Shifting worksheet & header names:** Normalizes sheet names (`School (16-17)`, `School 2021-22`, `School 20252026`), year-prefixed metric headers (`2023-2024 Total Enrollment` vs. `2024-25 Total Enrollment`, `Multiracial` vs. `Multi-Racial`), and institution ID headers (`Attending School Institution ID`, `Attending School Institutional ID`, `Attending School ID`, `School Institution ID`).
 2. **Missing District IDs on the `2025-26` School tab & County linkage:** Joins the annual `District` tab across all 10 workbooks to attach `county` to every row and recover `district_id` in `2025-26` (including ODE state-sponsored schools under `"Oregon Department of Education"` → `district_id = "2336"`, Marion County).

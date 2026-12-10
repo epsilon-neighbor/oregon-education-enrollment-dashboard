@@ -6,6 +6,6 @@ server: shinyapps.io
 hostUrl: https://api.shinyapps.io/v1
 appId: 18621883
 appGuid:
-bundleId: 12930958
+bundleId: 12931544
 url: https://ip5cpi-brian-lee.shinyapps.io/oregon-school-enrollment/
 version: 1
