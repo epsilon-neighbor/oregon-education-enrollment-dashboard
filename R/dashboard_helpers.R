@@ -28,6 +28,12 @@ PALETTE_LEVELS <- c(
   "Unassigned / Inactive"  = "#CBD5E1"
 )
 
+PALETTE_GRADE_BANDS <- c(
+  "Elementary (K–5)" = "#1D4ED8",  # Civic Blue
+  "Middle (6–8)"     = "#0D9488",  # Teal
+  "High (9–12)"      = "#334155"   # Deep Slate
+)
+
 PALETTE_RACE <- c(
   "White"                              = "#475569",
   "Hispanic / Latino"                  = "#D97706",
@@ -223,29 +229,61 @@ compute_district_kpis <- function(panel_scoped, district_id_sel, baseline_yr = "
 plot_district_level_trends <- function(panel_scoped, district_id_sel,
                                        metric_mode = "headcount",
                                        baseline_yr = "2019-20") {
-  d_trend <- panel_scoped |>
+  # Separate all schools (including multi-level K-8, 6-12, and K-12 schools)
+  # into their exact Elementary (K-5), Middle (6-8), and High (9-12) components
+  d_sub <- panel_scoped |>
     filter(district_id == district_id_sel, !is.na(total_enrollment)) |>
-    group_by(school_year, fall_year, school_level_simple) |>
-    summarise(enrollment = sum(total_enrollment, na.rm = TRUE), .groups = "drop") |>
-    filter(enrollment > 0)
+    group_by(school_year, fall_year) |>
+    summarise(
+      elem = sum(enrollment_k_05, na.rm = TRUE),
+      mid  = sum(enrollment_06_08, na.rm = TRUE),
+      high = sum(enrollment_09_12, na.rm = TRUE),
+      .groups = "drop"
+    )
+
+  d_trend <- bind_rows(
+    d_sub |> transmute(school_year, fall_year, level_band = "Elementary (K–5)", enrollment = elem),
+    d_sub |> transmute(school_year, fall_year, level_band = "Middle (6–8)",     enrollment = mid),
+    d_sub |> transmute(school_year, fall_year, level_band = "High (9–12)",      enrollment = high)
+  ) |>
+    filter(enrollment > 0) |>
+    mutate(
+      level_band = factor(level_band,
+                          levels = c("Elementary (K–5)", "Middle (6–8)", "High (9–12)"))
+    ) |>
+    arrange(fall_year, level_band)
 
   if (nrow(d_trend) == 0) {
     return(empty_locked_plot("No schools match the current filter settings in this district."))
   }
 
+  split_note_annotation <- list(
+    list(
+      x         = 0,
+      y         = 1.07,
+      xref      = "paper",
+      yref      = "paper",
+      text      = "<i>Note: Multi-level schools split into K–5, 6–8 & 9–12 levels.</i>",
+      showarrow = FALSE,
+      xanchor   = "left",
+      yanchor   = "bottom",
+      font      = list(size = 11, color = "#475569")
+    )
+  )
+
   if (metric_mode == "indexed") {
     base_lookup <- d_trend |>
       filter(school_year == baseline_yr) |>
-      select(school_level_simple, base_enr = enrollment)
+      select(level_band, base_enr = enrollment)
 
     d_trend <- d_trend |>
-      left_join(base_lookup, by = "school_level_simple") |>
+      left_join(base_lookup, by = "level_band") |>
       filter(!is.na(base_enr), base_enr > 0) |>
       mutate(
         pct_vs_base = (enrollment - base_enr) / base_enr,
         hover_txt = sprintf(
           "<b>%s (%s)</b><br>Enrollment: %s<br>vs. %s: %s (%s)",
-          school_level_simple, school_year,
+          level_band, school_year,
           comma(enrollment), baseline_yr,
           fmt_signed_int(enrollment - base_enr),
           fmt_signed_pct(pct_vs_base)
@@ -256,10 +294,11 @@ plot_district_level_trends <- function(panel_scoped, district_id_sel,
       data = d_trend,
       x = ~school_year,
       y = ~(pct_vs_base * 100),
-      color = ~school_level_simple,
-      colors = PALETTE_LEVELS,
+      color = ~level_band,
+      colors = PALETTE_GRADE_BANDS,
       type = "scatter",
       mode = "lines+markers",
+      opacity = 0.6,
       line = list(width = 3),
       marker = list(size = 8),
       text = ~hover_txt,
@@ -271,16 +310,17 @@ plot_district_level_trends <- function(panel_scoped, district_id_sel,
         yaxis = list(title = sprintf("%% Change vs. %s", baseline_yr),
                      ticksuffix = "%", zeroline = TRUE, zerolinecolor = "#94A3B8",
                      fixedrange = TRUE),
+        annotations = split_note_annotation,
         legend = list(orientation = "h", y = -0.28, yanchor = "top", x = 0),
         hovermode = "x unified",
-        margin = list(t = 15, r = 15, b = 95, l = 55)
+        margin = list(t = 34, r = 15, b = 95, l = 55)
       )
   } else {
     d_trend <- d_trend |>
       mutate(
         hover_txt = sprintf(
           "<b>%s (%s)</b><br>Students: %s",
-          school_level_simple, school_year, comma(enrollment)
+          level_band, school_year, comma(enrollment)
         )
       )
 
@@ -288,10 +328,11 @@ plot_district_level_trends <- function(panel_scoped, district_id_sel,
       data = d_trend,
       x = ~school_year,
       y = ~enrollment,
-      color = ~school_level_simple,
-      colors = PALETTE_LEVELS,
+      color = ~level_band,
+      colors = PALETTE_GRADE_BANDS,
       type = "scatter",
       mode = "lines+markers",
+      opacity = 0.6,
       line = list(width = 3),
       marker = list(size = 8),
       text = ~hover_txt,
@@ -302,9 +343,10 @@ plot_district_level_trends <- function(panel_scoped, district_id_sel,
         xaxis = list(title = "School Year (October 1 Count)", fixedrange = TRUE),
         yaxis = list(title = "Enrolled Students", separatethousands = TRUE,
                      fixedrange = TRUE),
+        annotations = split_note_annotation,
         legend = list(orientation = "h", y = -0.28, yanchor = "top", x = 0),
         hovermode = "x unified",
-        margin = list(t = 15, r = 15, b = 95, l = 60)
+        margin = list(t = 34, r = 15, b = 95, l = 60)
       )
   }
 
@@ -498,8 +540,8 @@ plot_k_vs_g12_gap <- function(panel_scoped, scope_district_id = "STATEWIDE") {
       name = "Graduating Seniors (Grade 12)",
       type = "scatter",
       mode = "lines+markers",
-      line = list(color = "#334155", width = 3),
-      marker = list(color = "#334155", size = 8),
+      line = list(color = "rgba(51, 65, 85, 0.6)", width = 3),
+      marker = list(color = "rgba(51, 65, 85, 0.6)", size = 8),
       hovertemplate = "<b>Grade 12 (%{x}):</b> %{y:,} students<extra></extra>"
     ) |>
     add_trace(
@@ -508,9 +550,9 @@ plot_k_vs_g12_gap <- function(panel_scoped, scope_district_id = "STATEWIDE") {
       type = "scatter",
       mode = "lines+markers",
       fill = "tonexty",
-      fillcolor = "rgba(217, 119, 6, 0.16)",
-      line = list(color = "#D97706", width = 3),
-      marker = list(color = "#D97706", size = 8),
+      fillcolor = "rgba(217, 119, 6, 0.14)",
+      line = list(color = "rgba(217, 119, 6, 0.6)", width = 3),
+      marker = list(color = "rgba(217, 119, 6, 0.6)", size = 8),
       text = ~sprintf(
         "<b>Kindergarten (%s):</b> %s students<br><b>Replacement Gap (K minus 12):</b> %s students",
         school_year, comma(grade_k), fmt_signed_int(gap)
@@ -652,6 +694,7 @@ plot_school_comparator_trends <- function(panel_df, district_id_sel, school_ids_
     colors = c("#1D4ED8", "#D97706", "#0D9488", "#7C3AED"),
     type = "scatter",
     mode = "lines+markers",
+    opacity = 0.6,
     line = list(width = 3),
     marker = list(size = 8),
     text = ~hover_txt,
@@ -891,7 +934,7 @@ plot_statewide_district_scatter <- function(dist_sum_df, baseline_yr = "2019-20"
     colors = c("Declining Enrollment" = "#C2410C", "Stable or Growing" = "#0D9488"),
     type = "scatter",
     mode = "markers",
-    marker = list(size = 10, opacity = 0.8, line = list(width = 1, color = "#FFFFFF")),
+    marker = list(size = 10, opacity = 0.6, line = list(width = 1, color = "#FFFFFF")),
     text = ~hover_txt,
     hovertemplate = "%{text}<extra></extra>"
   ) |>

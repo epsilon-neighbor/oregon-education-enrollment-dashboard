@@ -439,9 +439,9 @@ ui <- page_navbar(
           )
         ),
         card_body(
-          plotlyOutput("plot_dist_levels", height = "380px"),
+          plotlyOutput("plot_dist_levels", height = "395px"),
           div(class = "caption-note",
-              "How to read this: Switching to '% Change' shows why elementary schools often face consolidation pressure while high schools still appear stable.")
+              "How to read this: Students in multi-level schools (such as K–8, 6–12, or K–12 campuses) are separated into their respective Elementary (K–5), Middle (6–8), and High (9–12) grade levels. Switching to '% Change' shows why elementary grades often face consolidation pressure while high schools still appear stable.")
         )
       ),
       card(
