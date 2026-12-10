@@ -49,7 +49,7 @@ rsconnect::deployApp(
   appDir       = ".",
   appFiles     = deploy_files,
   appName      = app_name,
-  appTitle     = "Oregon School Enrollment Explorer (2016-2026)",
+  appTitle     = "Oregon's Neighborhood Schools Are Changing",
   account      = target_account,
   server       = "shinyapps.io",
   forceUpdate  = TRUE,

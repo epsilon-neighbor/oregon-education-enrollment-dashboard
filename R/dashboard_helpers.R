@@ -492,6 +492,7 @@ plot_district_school_changes <- function(sch_comp_df, baseline_yr = "2019-20") {
     colors = PALETTE_LEVELS,
     type = "bar",
     orientation = "h",
+    opacity = 0.6,
     text = ~hover_txt,
     hoverinfo = "text",
     hovertemplate = "%{text}<extra></extra>"
@@ -754,6 +755,7 @@ plot_school_grade_bars <- function(by_grade_df, district_id_sel, school_ids_sel,
     color = ~school_name_clean,
     colors = c("#1D4ED8", "#D97706", "#0D9488", "#0F172A"),
     type = "bar",
+    opacity = 0.6,
     hovertemplate = "<b>%{fullData.name}</b><br>Grade %{x}: %{y:,} students<extra></extra>"
   ) |>
     layout(
@@ -828,6 +830,7 @@ plot_school_demographics_compare <- function(by_race_df, district_id_sel, school
     colors = PALETTE_RACE,
     type = "bar",
     orientation = "h",
+    opacity = 0.6,
     text = ~hover_txt,
     hovertemplate = "%{text}<extra></extra>"
   ) |>

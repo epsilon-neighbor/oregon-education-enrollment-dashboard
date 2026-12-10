@@ -340,13 +340,13 @@ custom_css <- tags$head(
 ui <- page_navbar(
   title = div(
     class = "masthead-title-wrap",
-    div(class = "masthead-main-title", "Why Oregon's Neighborhood Schools Are Changing"),
+    div(class = "masthead-main-title", "Oregon's Neighborhood Schools Are Changing"),
     div(
       class = "masthead-subtitle",
-      "Public K–12 enrollment is down 43,000+ students since 2019. Explore what 10 years of official ODE data mean for your district and local schools."
+      "Public K–12 enrollment is down over 43,000 students since 2019. Explore 10 years of official Oregon Department of Education data about your district and local schools."
     )
   ),
-  window_title   = "Why Oregon's Neighborhood Schools Are Changing",
+  window_title   = "Oregon's Neighborhood Schools Are Changing",
   theme          = civic_theme,
   navbar_options = navbar_options(collapsible = FALSE, underline = FALSE),
   header         = custom_css,
