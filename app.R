@@ -85,12 +85,39 @@ civic_table_theme <- reactableTheme(
 custom_css <- tags$head(
   tags$style(HTML("
     .navbar {
-      border-bottom: 1px solid #E2E8F0;
+      border-bottom: 1px solid #CBD5E1;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      background-color: #FFFFFF !important;
+      padding-top: 10px !important;
+      padding-bottom: 0 !important;
+    }
+    .navbar > .container-fluid {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 4px !important;
+    }
+    .navbar-header {
+      width: 100%;
     }
     .navbar-brand {
+      display: block;
+      width: 100%;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      font-size: 1.35rem !important;
+      letter-spacing: -0.015em;
+      color: #0F172A !important;
+      margin-right: 0 !important;
+      padding: 0 0 8px 0 !important;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .navbar-nav {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      width: 100%;
+      gap: 4px 20px;
+      padding-top: 2px;
     }
     .citizen-banner {
       background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%);
@@ -202,10 +229,18 @@ custom_css <- tags$head(
         max-width: 100vw !important;
       }
       .navbar-brand {
-        font-size: 0.96rem !important;
+        font-size: 1.15rem !important;
         white-space: normal !important;
-        line-height: 1.2 !important;
-        max-width: calc(100% - 58px) !important;
+        line-height: 1.25 !important;
+        max-width: 100% !important;
+      }
+      .navbar-nav {
+        gap: 2px 12px !important;
+        padding-bottom: 4px !important;
+      }
+      .navbar-nav .nav-link {
+        font-size: 0.88rem !important;
+        padding: 6px 4px !important;
       }
       .bslib-sidebar-layout {
         display: flex !important;
@@ -246,10 +281,12 @@ custom_css <- tags$head(
 # ------------------------------------------------------------------------------
 
 ui <- page_navbar(
-  title = "Oregon School Enrollment Explorer",
-  theme = civic_theme,
-  header = custom_css,
-  fillable = FALSE,
+  title          = "Oregon School Enrollment",
+  window_title   = "Oregon School Enrollment",
+  theme          = civic_theme,
+  navbar_options = navbar_options(collapsible = FALSE, underline = TRUE),
+  header         = custom_css,
+  fillable       = FALSE,
 
   sidebar = sidebar(
     width             = 310,
