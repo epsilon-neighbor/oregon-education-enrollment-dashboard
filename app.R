@@ -86,16 +86,16 @@ custom_css <- tags$head(
   tags$style(HTML("
     .navbar {
       border-bottom: 1px solid #CBD5E1;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
       background-color: #FFFFFF !important;
       padding-top: 10px !important;
-      padding-bottom: 0 !important;
+      padding-bottom: 10px !important;
     }
     .navbar > .container-fluid {
       display: flex !important;
       flex-direction: column !important;
       align-items: flex-start !important;
-      gap: 4px !important;
+      gap: 10px !important;
     }
     .navbar-header {
       width: 100%;
@@ -104,7 +104,7 @@ custom_css <- tags$head(
       display: block;
       width: 100%;
       font-weight: 700;
-      font-size: 1.35rem !important;
+      font-size: 1.38rem !important;
       letter-spacing: -0.015em;
       color: #0F172A !important;
       margin-right: 0 !important;
@@ -116,8 +116,43 @@ custom_css <- tags$head(
       flex-direction: row !important;
       flex-wrap: wrap !important;
       width: 100%;
-      gap: 4px 20px;
+      gap: 10px !important;
       padding-top: 2px;
+    }
+    /* Prominent button styling for the 4 main navigation links */
+    .navbar-nav .nav-item .nav-link,
+    .navbar-nav > li > a {
+      display: inline-flex !important;
+      align-items: center;
+      gap: 6px;
+      background-color: #F1F5F9 !important;
+      color: #1E3A8A !important;
+      border: 1.5px solid #CBD5E1 !important;
+      border-radius: 8px !important;
+      padding: 8px 16px !important;
+      font-weight: 600 !important;
+      font-size: 0.94rem !important;
+      text-decoration: none !important;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      transition: all 0.15s ease-in-out;
+    }
+    .navbar-nav .nav-item .nav-link:hover,
+    .navbar-nav > li > a:hover {
+      background-color: #DBEAFE !important;
+      border-color: #60A5FA !important;
+      color: #1E3A8A !important;
+    }
+    .navbar-nav .nav-item .nav-link.active,
+    .navbar-nav > li.active > a,
+    .navbar-nav .nav-link[aria-selected='true'] {
+      background-color: #1E3A8A !important;
+      color: #FFFFFF !important;
+      border-color: #1E3A8A !important;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.28) !important;
+    }
+    /* Remove default nav-underline bar since links are now full buttons */
+    .navbar-nav .nav-link::after {
+      display: none !important;
     }
     .citizen-banner {
       background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%);
@@ -235,12 +270,17 @@ custom_css <- tags$head(
         max-width: 100% !important;
       }
       .navbar-nav {
-        gap: 2px 12px !important;
-        padding-bottom: 4px !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important;
+        padding-bottom: 2px !important;
       }
-      .navbar-nav .nav-link {
-        font-size: 0.88rem !important;
-        padding: 6px 4px !important;
+      .navbar-nav .nav-item .nav-link,
+      .navbar-nav > li > a {
+        width: 100% !important;
+        justify-content: center;
+        font-size: 0.84rem !important;
+        padding: 8px 8px !important;
       }
       .bslib-sidebar-layout {
         display: flex !important;
@@ -284,7 +324,7 @@ ui <- page_navbar(
   title          = "Oregon School Enrollment",
   window_title   = "Oregon School Enrollment",
   theme          = civic_theme,
-  navbar_options = navbar_options(collapsible = FALSE, underline = TRUE),
+  navbar_options = navbar_options(collapsible = FALSE, underline = FALSE),
   header         = custom_css,
   fillable       = FALSE,
 
