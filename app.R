@@ -206,10 +206,40 @@ custom_css <- tags$head(
       border-bottom: 1px solid #E2E8F0;
     }
     .bslib-value-box .value-box-title {
-      font-weight: 600;
+      font-weight: 700;
       font-size: 0.85rem;
       text-transform: uppercase;
       letter-spacing: 0.03em;
+    }
+    /* Custom 4-color highlight infographic cards with crisp black text & icons */
+    .vbox-coral {
+      background-color: #F79256 !important;
+      color: #0F172A !important;
+      border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    }
+    .vbox-apricot {
+      background-color: #FBD1A2 !important;
+      color: #0F172A !important;
+      border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    }
+    .vbox-mint {
+      background-color: #7DCFB6 !important;
+      color: #0F172A !important;
+      border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    }
+    .vbox-teal {
+      background-color: #00B2CA !important;
+      color: #0F172A !important;
+      border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    }
+    .vbox-coral *, .vbox-apricot *, .vbox-mint *, .vbox-teal * {
+      color: #0F172A !important;
+    }
+    .vbox-coral .value-box-showcase,
+    .vbox-apricot .value-box-showcase,
+    .vbox-mint .value-box-showcase,
+    .vbox-teal .value-box-showcase {
+      opacity: 0.78;
     }
     /* Inline control bar placed directly above individual plots */
     .plot-control-bar {
@@ -511,24 +541,24 @@ ui <- page_navbar(
 
     card(
       full_screen = TRUE,
-      card_header("10-Year Grade-Progression Heatmap (Kindergarten through Grade 12)"),
+      card_header("The Grade Staircase: Enrollment from Kindergarten to Grade 12"),
       card_body(
         div(
           class = "plot-control-bar",
           radioButtons(
-            "heatmap_mode",
-            label = "Heatmap Display:",
+            "staircase_mode",
+            label = "Staircase Display:",
             choices = c(
-              "% Difference vs. 2016–17 Grade Size" = "pct_vs_2016",
-              "Total Student Headcount"             = "headcount"
+              "Student Headcount (Baseline vs. 2025–26)" = "headcount",
+              "% Change by Grade vs. Baseline"           = "pct_change"
             ),
-            selected = "pct_vs_2016",
+            selected = "headcount",
             inline = TRUE
           )
         ),
-        plotlyOutput("plot_cohort_heatmap", height = "470px"),
+        plotlyOutput("plot_grade_staircase_out", height = "490px"),
         div(class = "caption-note",
-            "How to read this: Follow any class diagonally up and to the right (for example, Kindergartners in 2020–21 become 5th graders in 2025–26). Red cells mark grades that are smaller than they were in 2016–17.")
+            "How to read this: Grades are stacked from Kindergarten at the top down to Grade 12 at the bottom. Shorter bars in the younger grades show the smaller incoming cohorts that will step downward through Middle and High School over the next 5 to 10 years.")
       )
     )
   ),
@@ -779,50 +809,47 @@ server <- function(input, output, session) {
       value           = comma(k$enr_curr),
       showcase        = icon("users"),
       showcase_layout = "top right",
-      theme           = "primary",
-      class           = "h-100",
+      theme           = value_box_theme(bg = "#F79256", fg = "#0F172A"),
+      class           = "h-100 vbox-coral",
       p(class = "mb-0 small", sprintf("Across %d active schools", k$active_schools_curr))
     )
   })
 
   output$vbox_dist_change <- renderUI({
     k <- dist_kpis()
-    thm <- if (!is.na(k$enr_diff) && k$enr_diff < 0) "warning" else "success"
     value_box(
       title           = sprintf("Overall vs. %s", k$baseline_yr),
       value           = fmt_signed_pct(k$enr_pct),
       showcase        = icon("chart-line"),
       showcase_layout = "top right",
-      theme           = thm,
-      class           = "h-100",
+      theme           = value_box_theme(bg = "#FBD1A2", fg = "#0F172A"),
+      class           = "h-100 vbox-apricot",
       p(class = "mb-0 small", sprintf("%s students overall", fmt_signed_int(k$enr_diff)))
     )
   })
 
   output$vbox_dist_k5 <- renderUI({
     k <- dist_kpis()
-    thm <- if (!is.na(k$k5_diff) && k$k5_diff < 0) "danger" else "success"
     value_box(
       title           = sprintf("Elem (K–5) vs. %s", k$baseline_yr),
       value           = fmt_signed_pct(k$k5_pct),
       showcase        = icon("child-reaching"),
       showcase_layout = "top right",
-      theme           = thm,
-      class           = "h-100",
+      theme           = value_box_theme(bg = "#7DCFB6", fg = "#0F172A"),
+      class           = "h-100 vbox-mint",
       p(class = "mb-0 small", sprintf("%s K–5 students", fmt_signed_int(k$k5_diff)))
     )
   })
 
   output$vbox_dist_gap <- renderUI({
     k <- dist_kpis()
-    thm <- if (k$k_g12_gap < 0) "secondary" else "success"
     value_box(
       title           = "Incoming K vs. Gr 12",
       value           = fmt_signed_int(k$k_g12_gap),
       showcase        = icon("scale-unbalanced"),
       showcase_layout = "top right",
-      theme           = thm,
-      class           = "h-100",
+      theme           = value_box_theme(bg = "#00B2CA", fg = "#0F172A"),
+      class           = "h-100 vbox-teal",
       p(class = "mb-0 small",
         sprintf("K: %s | Gr 12: %s", comma(k$k_curr), comma(k$g12_curr)))
     )
@@ -981,11 +1008,12 @@ server <- function(input, output, session) {
     plot_k_vs_g12_gap(panel_scoped(), scope_district_id = wave_target_id())
   })
 
-  output$plot_cohort_heatmap <- renderPlotly({
-    plot_cohort_wave_heatmap(
+  output$plot_grade_staircase_out <- renderPlotly({
+    plot_grade_staircase(
       grade_scoped(),
       scope_district_id = wave_target_id(),
-      mode              = input$heatmap_mode
+      baseline_yr       = input$baseline_yr,
+      mode              = input$staircase_mode
     )
   })
 
@@ -1138,8 +1166,8 @@ server <- function(input, output, session) {
       value           = sprintf("%d of %d (%s)", n_dec, n_tot, share_dec),
       showcase        = icon("arrow-trend-down"),
       showcase_layout = "top right",
-      theme           = "warning",
-      class           = "h-100",
+      theme           = value_box_theme(bg = "#F79256", fg = "#0F172A"),
+      class           = "h-100 vbox-coral",
       p(class = "mb-0 small", "Matching selected District Size filter (10+ baseline)")
     )
   })
@@ -1153,8 +1181,8 @@ server <- function(input, output, session) {
       value           = fmt_signed_pct(med_all),
       showcase        = icon("building-columns"),
       showcase_layout = "top right",
-      theme           = "primary",
-      class           = "h-100",
+      theme           = value_box_theme(bg = "#FBD1A2", fg = "#0F172A"),
+      class           = "h-100 vbox-apricot",
       p(class = "mb-0 small", sprintf("Median K–5 shift: %s", fmt_signed_pct(med_k5)))
     )
   })
@@ -1166,8 +1194,8 @@ server <- function(input, output, session) {
       value           = comma(nrow(cl)),
       showcase        = icon("door-closed"),
       showcase_layout = "top right",
-      theme           = "secondary",
-      class           = "h-100",
+      theme           = value_box_theme(bg = "#7DCFB6", fg = "#0F172A"),
+      class           = "h-100 vbox-mint",
       p(class = "mb-0 small", "Recorded across 2016–17 through 2025–26")
     )
   })

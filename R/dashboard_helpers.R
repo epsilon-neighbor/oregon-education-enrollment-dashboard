@@ -493,9 +493,9 @@ plot_district_school_changes <- function(sch_comp_df, baseline_yr = "2019-20") {
     type = "bar",
     orientation = "h",
     opacity = 0.6,
-    text = ~hover_txt,
-    hoverinfo = "text",
-    hovertemplate = "%{text}<extra></extra>"
+    hovertext = ~hover_txt,
+    textposition = "none",
+    hovertemplate = "%{hovertext}<extra></extra>"
   ) |>
     layout(
       dragmode = FALSE,
@@ -571,9 +571,10 @@ plot_k_vs_g12_gap <- function(panel_scoped, scope_district_id = "STATEWIDE") {
     finalize_plotly_no_zoom()
 }
 
-plot_cohort_wave_heatmap <- function(by_grade_scoped,
-                                     scope_district_id = "STATEWIDE",
-                                     mode = "pct_vs_2016") {
+plot_grade_staircase <- function(by_grade_scoped,
+                                 scope_district_id = "STATEWIDE",
+                                 baseline_yr = "2019-20",
+                                 mode = "headcount") {
   df <- if (scope_district_id == "STATEWIDE") {
     by_grade_scoped
   } else {
@@ -581,86 +582,146 @@ plot_cohort_wave_heatmap <- function(by_grade_scoped,
   }
 
   grd_yr <- df |>
-    group_by(school_year, fall_year, grade_order, grade_label) |>
+    filter(school_year %in% c(baseline_yr, "2025-26")) |>
+    group_by(school_year, grade_order, grade_band) |>
     summarise(students = sum(student_count, na.rm = TRUE), .groups = "drop")
 
   if (nrow(grd_yr) == 0 || sum(grd_yr$students) == 0) {
     return(empty_locked_plot("No grade-level data for current selection."))
   }
 
-  base_2016 <- grd_yr |>
-    filter(school_year == "2016-17") |>
+  # Compact mobile-friendly labels ("Grade K", "Grade 1" .. "Grade 12")
+  # Ordered so Grade K sits at the top and Grade 12 sits at the bottom
+  all_grades <- tibble(
+    grade_order   = 0:12,
+    grade_short   = c("Grade K", paste("Grade", 1:12)),
+    grade_band_ui = case_when(
+      grade_order <= 5L ~ "Elementary (K–5)",
+      grade_order <= 8L ~ "Middle (6–8)",
+      TRUE              ~ "High (9–12)"
+    )
+  )
+
+  base_df <- grd_yr |>
+    filter(school_year == baseline_yr) |>
     select(grade_order, base_students = students)
 
-  grd_yr <- grd_yr |>
-    left_join(base_2016, by = "grade_order") |>
+  curr_df <- grd_yr |>
+    filter(school_year == "2025-26") |>
+    select(grade_order, curr_students = students)
+
+  stair_df <- all_grades |>
+    left_join(base_df, by = "grade_order") |>
+    left_join(curr_df, by = "grade_order") |>
     mutate(
-      pct_diff = if_else(!is.na(base_students) & base_students > 0,
-                         (students - base_students) / base_students * 100,
-                         0),
-      grade_label = fct_reorder(grade_label, grade_order)
+      base_students = coalesce(base_students, 0L),
+      curr_students = coalesce(curr_students, 0L),
+      diff_students = curr_students - base_students,
+      pct_change    = if_else(base_students > 0L,
+                              diff_students / base_students * 100,
+                              NA_real_),
+      grade_short   = factor(grade_short, levels = rev(all_grades$grade_short)),
+      grade_band_ui = factor(grade_band_ui,
+                             levels = c("Elementary (K–5)", "Middle (6–8)", "High (9–12)"))
     )
 
-  if (mode == "headcount") {
-    z_val      <- grd_yr$students
-    cell_label <- comma(grd_yr$students)
-    bar_title  <- "Students"
-    cscale     <- "Blues"
-    zmid_val   <- NULL
+  if (mode == "pct_change") {
+    stair_plot <- stair_df |>
+      filter(!is.na(pct_change)) |>
+      mutate(
+        hover_txt = sprintf(
+          "<b>%s</b> (%s)<br>Fall %s: %s students<br>Fall 2025–26: %s students<br>Change: <b>%s (%+.1f%%)</b>",
+          grade_short, grade_band_ui,
+          baseline_yr, comma(base_students),
+          comma(curr_students),
+          fmt_signed_int(diff_students), pct_change
+        )
+      )
+
+    p <- plot_ly(
+      data = stair_plot,
+      x = ~pct_change,
+      y = ~grade_short,
+      color = ~grade_band_ui,
+      colors = PALETTE_GRADE_BANDS,
+      type = "bar",
+      orientation = "h",
+      opacity = 0.6,
+      hovertext = ~hover_txt,
+      textposition = "none",
+      hovertemplate = "%{hovertext}<extra></extra>"
+    ) |>
+      layout(
+        dragmode = FALSE,
+        xaxis = list(
+          title = sprintf("%% Change vs. Fall %s", baseline_yr),
+          ticksuffix = "%",
+          zeroline = TRUE,
+          zerolinewidth = 2,
+          zerolinecolor = "#475569",
+          fixedrange = TRUE
+        ),
+        yaxis = list(title = "", fixedrange = TRUE),
+        legend = list(orientation = "h", y = -0.18, yanchor = "top", x = 0),
+        margin = list(t = 15, r = 18, b = 85, l = 78)
+      )
   } else {
-    z_val      <- round(grd_yr$pct_diff, 1)
-    cell_label <- sprintf("%+.1f%%", grd_yr$pct_diff)
-    bar_title  <- "% vs 2016-17"
-    cscale     <- list(
-      c(0,   "#B91C1C"),
-      c(0.5, "#F8FAFC"),
-      c(1,   "#1D4ED8")
-    )
-    zmid_val   <- 0
+    stair_df <- stair_df |>
+      mutate(
+        pct_str = ifelse(is.na(pct_change), "N/A", sprintf("%+.1f%%", pct_change)),
+        hover_curr = sprintf(
+          "<b>%s — Fall 2025–26</b><br>2025–26 Students: <b>%s</b><br>%s Baseline: %s<br>Change: %s (%s)",
+          grade_short, comma(curr_students),
+          baseline_yr, comma(base_students),
+          fmt_signed_int(diff_students), pct_str
+        ),
+        hover_base = sprintf(
+          "<b>%s — Fall %s (Baseline)</b><br>%s Students: <b>%s</b><br>2025–26 Students: %s",
+          grade_short, baseline_yr,
+          baseline_yr, comma(base_students),
+          comma(curr_students)
+        )
+      )
+
+    p <- plot_ly(data = stair_df, y = ~grade_short) |>
+      add_trace(
+        x = ~base_students,
+        name = sprintf("Fall %s (Baseline)", baseline_yr),
+        type = "bar",
+        orientation = "h",
+        opacity = 0.6,
+        marker = list(color = "#94A3B8"),
+        hovertext = ~hover_base,
+        textposition = "none",
+        hovertemplate = "%{hovertext}<extra></extra>"
+      ) |>
+      add_trace(
+        x = ~curr_students,
+        name = "Fall 2025–26 (Current)",
+        type = "bar",
+        orientation = "h",
+        opacity = 0.6,
+        marker = list(color = "#1D4ED8"),
+        hovertext = ~hover_curr,
+        textposition = "none",
+        hovertemplate = "%{hovertext}<extra></extra>"
+      ) |>
+      layout(
+        dragmode = FALSE,
+        barmode = "group",
+        xaxis = list(
+          title = "Enrolled Students by Grade",
+          separatethousands = TRUE,
+          rangemode = "tozero",
+          fixedrange = TRUE
+        ),
+        yaxis = list(title = "", fixedrange = TRUE),
+        legend = list(orientation = "h", y = -0.18, yanchor = "top", x = 0),
+        margin = list(t = 15, r = 18, b = 85, l = 78)
+      )
   }
 
-  grd_yr <- grd_yr |>
-    mutate(
-      cell_txt = cell_label,
-      hover_txt = sprintf(
-        "<b>%s — %s</b><br>Students: %s<br>2016-17 Baseline for %s: %s<br>Change vs. 2016-17: %s (%+.1f%%)",
-        school_year, grade_label, comma(students),
-        grade_label, comma(base_students),
-        fmt_signed_int(students - base_students), pct_diff
-      )
-    )
-
-  hm <- plot_ly(
-    data = grd_yr,
-    x = ~school_year,
-    y = ~grade_label,
-    z = z_val,
-    type = "heatmap",
-    colorscale = cscale,
-    zmid = zmid_val,
-    colorbar = list(title = bar_title),
-    text = ~hover_txt,
-    hovertemplate = "%{text}<extra></extra>"
-  ) |>
-    add_annotations(
-      x = grd_yr$school_year,
-      y = grd_yr$grade_label,
-      text = grd_yr$cell_txt,
-      showarrow = FALSE,
-      font = list(size = 10, color = "#0F172A")
-    ) |>
-    layout(
-      dragmode = FALSE,
-      xaxis = list(
-        title = "School Year (Follow a cohort diagonally up-and-right: e.g. K in 2020-21 -> Grade 5 in 2025-26)",
-        fixedrange = TRUE
-      ),
-      yaxis = list(title = "", fixedrange = TRUE),
-      margin = list(t = 20, r = 20, b = 55, l = 105)
-    ) |>
-    finalize_plotly_no_zoom()
-
-  hm
+  finalize_plotly_no_zoom(p)
 }
 
 # ------------------------------------------------------------------------------
@@ -831,8 +892,9 @@ plot_school_demographics_compare <- function(by_race_df, district_id_sel, school
     type = "bar",
     orientation = "h",
     opacity = 0.6,
-    text = ~hover_txt,
-    hovertemplate = "%{text}<extra></extra>"
+    hovertext = ~hover_txt,
+    textposition = "none",
+    hovertemplate = "%{hovertext}<extra></extra>"
   ) |>
     layout(
       dragmode = FALSE,
