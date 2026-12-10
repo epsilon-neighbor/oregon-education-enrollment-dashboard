@@ -103,13 +103,24 @@ custom_css <- tags$head(
     .navbar-brand {
       display: block;
       width: 100%;
-      font-weight: 700;
-      font-size: 1.38rem !important;
-      letter-spacing: -0.015em;
-      color: #0F172A !important;
+      white-space: normal !important;
       margin-right: 0 !important;
-      padding: 0 0 8px 0 !important;
+      padding: 2px 0 10px 0 !important;
       border-bottom: 1px solid #E2E8F0;
+    }
+    .masthead-main-title {
+      font-weight: 700;
+      font-size: 1.4rem;
+      letter-spacing: -0.015em;
+      color: #0F172A;
+      line-height: 1.22;
+    }
+    .masthead-subtitle {
+      font-weight: 400;
+      font-size: 0.93rem;
+      color: #475569;
+      margin-top: 3px;
+      line-height: 1.4;
     }
     .navbar-nav {
       display: flex !important;
@@ -264,10 +275,16 @@ custom_css <- tags$head(
         max-width: 100vw !important;
       }
       .navbar-brand {
-        font-size: 1.15rem !important;
-        white-space: normal !important;
-        line-height: 1.25 !important;
         max-width: 100% !important;
+        padding-bottom: 8px !important;
+      }
+      .masthead-main-title {
+        font-size: 1.12rem !important;
+        line-height: 1.25 !important;
+      }
+      .masthead-subtitle {
+        font-size: 0.82rem !important;
+        line-height: 1.35 !important;
       }
       .navbar-nav {
         display: grid !important;
@@ -321,8 +338,15 @@ custom_css <- tags$head(
 # ------------------------------------------------------------------------------
 
 ui <- page_navbar(
-  title          = "Oregon School Enrollment",
-  window_title   = "Oregon School Enrollment",
+  title = div(
+    class = "masthead-title-wrap",
+    div(class = "masthead-main-title", "Why Oregon's Neighborhood Schools Are Changing"),
+    div(
+      class = "masthead-subtitle",
+      "Public K–12 enrollment is down 43,000+ students since 2019. Explore what 10 years of official ODE data mean for your district and local schools."
+    )
+  ),
+  window_title   = "Why Oregon's Neighborhood Schools Are Changing",
   theme          = civic_theme,
   navbar_options = navbar_options(collapsible = FALSE, underline = FALSE),
   header         = custom_css,
