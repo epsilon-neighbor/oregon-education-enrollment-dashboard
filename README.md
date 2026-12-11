@@ -7,7 +7,7 @@ Reproducible R / `tidyverse` pipeline and `bslib` Shiny dashboard that downloads
 ## Project Structure
 
 ```text
-oregon-education-dashboard/
+oregon-education-enrollment-dashboard/
 ├── app.R                              # 4-view bslib R Shiny public dashboard
 ├── R/
 │   └── dashboard_helpers.R            # Pure tidyverse & plotly chart/table helpers (auto-loaded by Shiny)
@@ -27,7 +27,7 @@ oregon-education-dashboard/
 
 ## Running the Data Pipeline & Shiny Dashboard
 
-From the project root (`oregon-education-dashboard/`):
+From the project root (`oregon-education-enrollment-dashboard/`):
 
 ```powershell
 # 1. Re-download or refresh raw ODE files (optional; already in data/raw/)
